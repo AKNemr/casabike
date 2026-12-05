@@ -1,0 +1,278 @@
+version: 2
+
+models:
+  - name: stg_raw__users
+    description: "Utilisateur nettoyés depuis le schema raw."
+    columns:
+      - name: user_id
+        data_type: integer
+        description: "Identifiant unique de l'utilisateur."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: email
+        data_type: text
+        description: "Email de l'utilisateur."
+        data_tests: 
+          - unique
+          - not_null:
+              config:
+                severity: warn
+                error_if: ">=600"
+          - dbt_utils.not_empty_string:
+              config:
+                severity: warn
+
+      - name: first_name
+        data_type: text
+        description: "Prenom de l'utilisateur."
+
+      - name: last_name
+        data_type: text
+        description: "Nom de l'utilisateur."
+
+      - name: city
+        data_type: text
+        description: "Ville de l'utilisateur."
+
+      - name: subscription_type
+        data_type: text
+        description: "Type d'abonnement."
+        data_tests: 
+          - accepted_values:
+              values: ['pay_as_you_go' , 'annual' , 'monthly']
+
+      - name: signup_date
+        data_type: date
+        description: "Date d'inscription de l'utilisateur"
+        data_tests: 
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "<= updated_at"
+              config:
+                severity: warn
+
+      - name: updated_at
+        data_type: date
+        description: "Date de mise à jour des données de l'utilisateur."
+
+  - name: stg_raw__bikes
+    description: "Bikes nettoyées depuis le schema raw."
+    columns:
+      - name: bike_id
+        data_type: integer
+        description: "Identifiant de la bike."
+        data_tests: 
+          - unique
+          - not_null
+
+      - name: bike_type
+        data_type: text
+        description: "Type de la bike."
+        data_tests: 
+          - accepted_values: 
+              values: ['electric' , 'classic']
+
+      - name: purchase_date
+        data_type: date
+        description: "Date d'achat de la bike."
+
+      - name: status
+        data_type: text
+        description: "Statu de la bike."
+        data_tests: 
+          - accepted_values: 
+              values: ['in_service' , 'retired']
+
+  - name: stg_raw__stations
+    description: "Stations nettoyées depuis le schema raw."
+    columns:
+      - name: station_id
+        data_type: integer
+        description: "Identifiant de la station."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: station_name
+        data_type: text
+        description: "Nom de la station."
+
+      - name: district
+        data_type: text
+        description: "Quartier de la station."
+
+      - name: latitude
+        data_type: numeric
+        description: "latitude de la localisation de la station."
+
+      - name: capacity
+        data_type: integer
+        description: ""
+        data_tests: 
+          - dbt_utils.expression_is_true: 
+              arguments: 
+                expression: ">= 0"
+              config:
+                severity: warn
+
+      - name: status
+        data_type: text
+        description: ""
+        data_tests: 
+          - accepted_values: 
+              values: ['active' , 'inactive' , 'maintenance']
+
+      - name: installed_at
+        data_type: date
+        description: ""
+
+  - name: stg_raw__trips
+    description: "Trajets nettoyées depuis le schema raw."
+    data_tests: 
+      - dbt_utils.expression_is_true: 
+          arguments:
+            expression: "start_date_time < end_date_time"
+          config: 
+            severity: warn
+    columns:
+      - name: trip_id
+        data_type: integer
+        description: "Identifiant du trajet."
+        data_tests: 
+          - unique
+          - not_null
+
+      - name: user_id
+        data_type: integer
+        description: "Identifiant de l'utilisateur."
+        data_tests: 
+          - not_null
+          - relationships: 
+              arguments:
+                to: ref('stg_raw__users')
+                field: user_id
+              config:
+                severity: warn
+
+      - name: bike_id
+        data_type: integer
+        description: "Identifiant de la bike."
+        data_tests: 
+          - not_null
+          - relationships: 
+              arguments:
+                to: ref('stg_raw__bikes')
+                field: bike_id
+              config:
+                severity: warn
+
+      - name: start_station_id
+        data_type: integer
+        description: "Identifiant de la station au depart du trajet."
+        data_tests: 
+          - not_null
+          - relationships: 
+              arguments:
+                to: ref('stg_raw__stations')
+                field: station_id
+              config:
+                severity: warn
+
+      - name: end_station_id
+        data_type: integer
+        description: "Identifiant de la station à la fin du trajet."
+        data_tests: 
+          - not_null:
+              config:
+                severity: warn
+                error_if: ">=1000"
+          - relationships:
+              arguments: 
+                to: ref('stg_raw__stations')
+                field: station_id
+              config:
+                severity: warn
+
+      - name: start_date_time
+        data_type: timestamp without time zone
+        description: "Date au depart du trajet."
+
+      - name: end_date_time
+        data_type: timestamp without time zone
+        description: "Date à la fin du trajet."
+
+      - name: distance_km
+        data_type: numeric
+        description: "Distance du trajet parcourue en (km)."
+        data_tests: 
+          - dbt_utils.expression_is_true:
+              arguments: 
+                expression: "> 0"
+          - not_null:
+              config: 
+                severity: warn
+
+      - name: price_mad
+        data_type: numeric
+        description: "Le cout du trajet."
+        data_tests:
+          - dbt_utils.expression_is_true: 
+              arguments:
+                expression: ">= 0"
+
+      - name: updated_at
+        data_type: timestamp without time zone
+        description: "Mise à jour du trajet."
+
+  - name: stg_raw__maintenance_events
+    description: "Maintenances nettoyées depuis le schema raw."
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "reported_at < resolved_at"
+          config:
+            severity: warn
+    columns:
+      - name: event_id
+        data_type: integer
+        description: "Identifiant de la maintenance."
+        data_tests: 
+          - unique
+          - not_null
+
+      - name: bike_id
+        data_type: integer
+        description: "Identifiant de la bike."
+        data_tests: 
+          - not_null
+          - relationships :
+              arguments:
+                to: ref('stg_raw__bikes')
+                field: bike_id
+              config: 
+                severity: warn
+
+      - name: event_type
+        data_type: text
+        description: "Objet de maintenance."
+        data_tests: 
+          - accepted_values: 
+              values: ['tire' , 'chain' , 'brakes' , 'battery' , 'software' , 'other']
+
+      - name: reported_at
+        data_type: timestamp without time zone
+        description: "Date de report de maintenance."
+
+      - name: resolved_at
+        data_type: timestamp without time zone
+        description: "Date de maintenance."
+
+      - name: cost_mad
+        data_type: numeric
+        description: "Le cout de la maintenance"
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
