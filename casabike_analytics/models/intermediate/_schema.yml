@@ -1,0 +1,277 @@
+version: 2
+
+models:
+  - name: int_trip_enriched
+    description: ""
+    columns:
+      - name: trip_id
+        data_type: integer
+        description: ""
+        data_tests:
+          - not_null: 
+              config: 
+                severity: warn
+          - unique
+
+      - name: user_id
+        data_type: integer
+        description: ""
+
+      - name: email
+        data_type: text
+        description: ""
+
+      - name: first_name
+        data_type: text
+        description: ""
+
+      - name: last_name
+        data_type: text
+        description: ""
+
+      - name: city
+        data_type: text
+        description: ""
+
+      - name: subscription_type
+        data_type: text
+        description: ""
+
+      - name: signup_date
+        data_type: date
+        description: ""
+
+      - name: user_updated_at
+        data_type: date
+        description: ""
+
+      - name: bike_id
+        data_type: integer
+        description: ""
+
+      - name: bike_type
+        data_type: text
+        description: ""
+
+      - name: purchase_date
+        data_type: date
+        description: ""
+
+      - name: bike_status
+        data_type: text
+        description: ""
+
+      - name: start_station_id
+        data_type: integer
+        description: ""
+
+      - name: start_station_name
+        data_type: text
+        description: ""
+
+      - name: start_station_district
+        data_type: text
+        description: ""
+
+      - name: start_station_latitude
+        data_type: numeric
+        description: ""
+
+      - name: start_station_capacity
+        data_type: integer
+        description: ""
+
+      - name: start_station_status
+        data_type: text
+        description: ""
+
+      - name: start_installed_at
+        data_type: date
+        description: ""
+
+      - name: end_station_id
+        data_type: integer
+        description: ""
+
+      - name: end_station_name
+        data_type: text
+        description: ""
+
+      - name: end_station_district
+        data_type: text
+        description: ""
+
+      - name: end_station_latitude
+        data_type: numeric
+        description: ""
+
+      - name: end_station_capacity
+        data_type: integer
+        description: ""
+
+      - name: end_station_status
+        data_type: text
+        description: ""
+
+      - name: end_installed_at
+        data_type: date
+        description: ""
+
+      - name: start_date_time
+        data_type: timestamp without time zone
+        description: ""
+
+      - name: end_date_time
+        data_type: timestamp without time zone
+        description: ""
+
+      - name: duration_minutes
+        data_type: numeric
+        description: ""
+        data_tests: 
+          - not_null: 
+              config: 
+                severity: warn
+          - dbt_utils.expression_is_true: 
+              arguments:
+                expression: ">= 0"
+              config:
+                severity: warn
+
+      - name: distance_km
+        data_type: numeric
+        description: ""
+
+      - name: price_mad
+        data_type: numeric
+        description: ""
+
+      - name: trip_updated_at
+        data_type: timestamp without time zone
+        description: ""
+
+      - name: is_valid_duration
+        data_type: boolean
+        description: ""
+        data_tests: 
+          - not_null:
+              config: 
+                severity: warn
+
+      - name: is_known_user
+        data_type: boolean
+        description: ""
+        data_tests:
+        - not_null:
+              config: 
+                severity: warn
+
+      - name: has_end_station
+        data_type: boolean
+        description: ""
+        data_tests:
+        - not_null:
+              config: 
+                severity: warn
+
+  - name: int_maintenance_enriched
+    description: ""
+    columns:
+      - name: event_id
+        data_type: integer
+        description: ""
+        data_tests: 
+          - unique
+          - not_null: 
+              config:
+                severity: warn
+
+      - name: bike_id
+        data_type: integer
+        description: ""
+
+      - name: bike_type
+        data_type: text
+        description: ""
+
+      - name: purchase_date
+        data_type: date
+        description: ""
+
+      - name: status
+        data_type: text
+        description: ""
+
+      - name: event_type
+        data_type: text
+        description: ""
+
+      - name: reported_at
+        data_type: timestamp without time zone
+        description: ""
+
+      - name: resolved_at
+        data_type: timestamp without time zone
+        description: ""
+
+      - name: cost_mad
+        data_type: numeric
+        description: ""
+
+      - name: is_valid_date
+        data_type: boolean
+        description: ""
+
+      - name: is_resolving
+        data_type: boolean
+        description: ""
+
+  - name: int_bike_maintenance_summary
+    description: ""
+    columns:
+      - name: bike_id
+        data_type: integer
+        description: ""
+        data_tests: 
+          - unique
+          - not_null
+
+      - name: nb_breakdown
+        data_type: bigint
+        description: ""
+        data_tests:
+          - not_null:
+              config: 
+                severity: warn
+
+      - name: total_cost
+        data_type: numeric
+        description: ""
+        data_tests:
+          - not_null:
+              config: 
+                severity: warn
+
+      - name: nb_non_resolved
+        data_type: bigint
+        description: ""
+        data_tests:
+          - not_null:
+              config: 
+                severity: warn
+
+      - name: last_breakdown_at
+        data_type: timestamp without time zone
+        description: ""
+        data_tests:
+          - not_null:
+              config: 
+                severity: warn
+
+      - name: avg_repair_hours
+        data_type: numeric
+        description: ""
+        data_tests:
+          - not_null:
+              config: 
+                severity: warn

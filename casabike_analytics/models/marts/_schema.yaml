@@ -1,0 +1,222 @@
+version: 2
+
+models:
+  - name: dim_stations
+    columns:
+      - name: station_id
+        data_tests:
+          - unique
+          - not_null
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['active', 'inactive', 'maintenance']
+      - name: capacity
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+
+  - name: dim_bikes
+    columns:
+      - name: bike_id
+        data_tests:
+          - unique
+          - not_null
+      - name: bike_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['classic', 'electric']
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['in_service', 'retired']
+      - name: nb_breakdown
+        data_tests:
+          - not_null
+      - name: total_cost
+        data_tests:
+          - not_null
+      - name: nb_non_resolved
+        data_tests:
+          - not_null
+      - name: had_a_panne
+        data_tests:
+          - not_null
+
+  - name: dim_users
+    columns:
+      - name: user_id
+        data_tests:
+          - unique
+          - not_null
+      - name: email
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: subscription_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['monthly', 'annual', 'pay_as_you_go']
+      - name: nb_trips
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: total_spent_mad
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: had_a_trip
+        data_tests:
+          - not_null
+
+  - name: fct_trips
+    columns:
+      - name: trip_id
+        data_tests:
+          - unique
+          - not_null
+      - name: user_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_users')
+                field: user_id
+              config:
+                severity: warn        # les 400 trajets orphelins
+      - name: bike_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_bikes')
+                field: bike_id
+      - name: start_station_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_stations')
+                field: station_id
+      - name: end_station_id
+        data_tests:
+          - not_null:
+              config:
+                severity: warn        # les 600 trajets sans arrivée
+          - relationships:            # ignore les NULL
+              arguments:
+                to: ref('dim_stations')
+                field: station_id
+      - name: start_date_time
+        data_tests:
+          - not_null
+      - name: end_date_time
+        data_tests:
+          - not_null
+      - name: distance_km
+        data_tests:
+          - not_null:
+              config:
+                severity: warn        # les 200 distances vides
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: price_mad
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: trip_updated_at
+        data_tests:
+          - not_null                  # indispensable pour l'incrémental
+      - name: is_valid_duration
+        data_tests:
+          - not_null
+      - name: is_known_user
+        data_tests:
+          - not_null
+      - name: has_end_station
+        data_tests:
+          - not_null
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "duration_minutes >= 0"
+          config:
+            where: "is_valid_duration"
+
+  - name: fct_bike_maintenance
+    columns:
+      - name: event_id
+        data_tests:
+          - unique
+          - not_null
+      - name: bike_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_bikes')
+                field: bike_id
+      - name: event_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['battery', 'brakes', 'tire', 'chain', 'software', 'other']
+      - name: reported_at
+        data_tests:
+          - not_null
+      - name: cost_mad
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: is_valid_date
+        data_tests:
+          - not_null
+      - name: is_resolving
+        data_tests:
+          - not_null
+      - name: repair_hours
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+              config:
+                severity: warn
+
+  - name: fct_daily_usage
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['usage_date', 'start_station_id']
+    columns:
+      - name: usage_date
+        data_tests:
+          - not_null
+      - name: start_station_id
+        data_tests:
+          - not_null
+      - name: nb_trips
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: total_revenue_mad
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
