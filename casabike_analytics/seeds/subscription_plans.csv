@@ -1,0 +1,4 @@
+subscription_type,label,monthly_fee_mad,free_minutes_per_trip
+monthly,Mensuel,99,30
+annual,Annuel,79,45
+pay_as_you_go,À la carte,0,0

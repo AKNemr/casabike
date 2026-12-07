@@ -64,6 +64,12 @@ models:
           - accepted_values:
               arguments:
                 values: ['monthly', 'annual', 'pay_as_you_go']
+          - relationships: 
+              arguments: 
+                to: ref('subscription_plans')
+                field: subscription_type
+              config: 
+                severity: warn
       - name: nb_trips
         data_tests:
           - not_null

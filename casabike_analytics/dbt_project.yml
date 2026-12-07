@@ -38,3 +38,12 @@ models:
       +materialized: view
     marts: 
       +materialized: table
+
+seeds:
+  casabike_analytics:
+    subscription_plans:
+      +column_types:
+        subscription_type: varchar(20)
+        label: varchar(50)
+        monthly_fee_mad: numeric(8,2)
+        free_minutes_per_trip: int
