@@ -1,0 +1,9 @@
+snapshots:
+  - name: snap_users
+    relation: source('raw', 'users')
+    config:
+      schema: snapshots
+      unique_key: user_id
+      strategy: check
+      check_cols: 
+        - subscription_type
